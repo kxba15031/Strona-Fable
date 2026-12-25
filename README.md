@@ -12,7 +12,8 @@ Claude i w pliku otwartym z dysku dane zostają tylko lokalnie (`localStorage`).
 - Wszystkie dane domu to jeden wiersz `shared_state` (`id = 'home'`, kolumna `data` z JSON-em).
 - Dostęp mają tylko adresy z tabeli `members` – pilnują tego reguły RLS w bazie.
 - Logowanie: jedno wspólne konto (mail i hasło) założone w panelu Supabase; telefon pamięta sesję.
-- Przy jednoczesnej edycji wygrywa zapis wysłany później.
+- Zmiany z obu telefonów są łączone wpis po wpisie (`src/features/sync/merge.js`); gdy oba zmienią
+  to samo pole, wygrywa zapis wysłany później. Wpłaty na ten sam cel się sumują.
 
 ## Uruchomienie
 
@@ -70,7 +71,7 @@ src/
     keyboard.js         chowanie klawiatury na telefonie
     wakeLock.js         blokada wygaszania ekranu (tryb „w sklepie”)
     offline.js          rejestracja sw.js (praca bez internetu, instalacja na telefonie)
-    sync/               wspólne dane: client.js (Supabase), login.js (logowanie), index.js (synchronizacja)
+    sync/               wspólne dane: client.js (Supabase), login.js (logowanie), merge.js (łączenie zmian), index.js (synchronizacja)
   vendor/supabase.js    biblioteka Supabase w jednym pliku (npm run vendor)
 sw.js                   service worker: najpierw sieć, bez internetu pliki z pamięci
 manifest.webmanifest    dane aplikacji na ekran główny, icons/ – ikony

@@ -1,7 +1,7 @@
 /* Zakładka „Cele”: cele oszczędnościowe z wpłatami oraz kalkulator inwestycji. */
 import { goalNeed } from '../../core/compute.js';
 import { $, el, flagInvalid, keyOf, need, onAction, syncList } from '../../core/dom.js';
-import { amountText, isIsoMonth, isoToday, monthLabel, parseAmount, plural, thisMonth, uid, zl } from '../../core/format.js';
+import { amountText, isIsoMonth, isoToday, monthLabel, parseAmount, plural, thisMonth, toCents, uid, zl } from '../../core/format.js';
 import { commit, state } from '../../core/store.js';
 import { deleteButton, submitButton } from '../../components/buttons.js';
 import { entryForm } from '../../components/entryForm.js';
@@ -58,9 +58,9 @@ export function init() {
     e.preventDefault();
     const goal = state.goals.find((g) => g.id === keyOf(e.target));
     const input = e.target.querySelector('input');
-    const amount = Math.min(parseAmount(input.value), goal.target - goal.saved);
+    const amount = Math.min(parseAmount(input.value), goalNeed(goal).missing);
     if (!amount) { flagInvalid(input); return; }
-    goal.saved += amount;
+    goal.saved = toCents(goal.saved + amount);
     state.expenses.unshift({ id: uid(), name: `Cel: ${goal.name}`, amount, cat: 'goal', goalId: goal.id, date: isoToday() });
     commit();
   });
@@ -91,10 +91,11 @@ function goalCard(goal) {
     form.noValidate = true;
     form.innerHTML = `
       <div class="input-wrap">
-        <input type="text" inputmode="decimal" id="pay-${goal.key}" placeholder="${plan.perMonth ? amountText(Math.ceil(plan.perMonth)) : 'kwota'}" autocomplete="off">
+        <input type="text" inputmode="decimal" placeholder="${plan.perMonth ? amountText(Math.ceil(plan.perMonth)) : 'kwota'}" autocomplete="off">
         <em>zł</em>
       </div>
       ${submitButton('Wpłać', { small: true })}`;
+    form.querySelector('input').id = `pay-${goal.key}`;
     form.querySelector('input').setAttribute('aria-label', `Kwota wpłaty na cel: ${goal.name}`);
     item.append(form);
   }

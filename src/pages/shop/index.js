@@ -3,7 +3,7 @@ import { STORE_LINKS, STORES } from '../../core/constants.js';
 import { shopTotals } from '../../core/compute.js';
 import { departmentOf, departmentOrder } from '../../core/departments.js';
 import { $, countTo, el, keyOf, need, onAction, syncList } from '../../core/dom.js';
-import { amountText, isoToday, parseAmount, plural, priceText, productsText, uid, zl, zlExact } from '../../core/format.js';
+import { amountText, isoToday, parseAmount, plural, priceText, productsText, toCents, uid, zl, zlExact } from '../../core/format.js';
 import { estimatePrice, HINTS } from '../../core/prices.js';
 import { commit, state } from '../../core/store.js';
 import { checkButton, chipHtml, deleteButton, selectChip, submitButton } from '../../components/buttons.js';
@@ -120,7 +120,9 @@ export function init() {
   });
   $('shopList').addEventListener('change', (e) => {
     if (!e.target.matches('.inline-input')) return;
-    Object.assign(find(keyOf(e.target)), { price: parseAmount(e.target.value), est: false });
+    const item = find(keyOf(e.target));
+    if (!item) return; // produkt zniknął w trakcie edycji (usunięty na drugim telefonie)
+    Object.assign(item, { price: parseAmount(e.target.value), est: false });
     commit();
   });
 
@@ -128,7 +130,7 @@ export function init() {
     const { done, boughtCount } = shopTotals();
     if (done > 0) {
       const name = `Zakupy (${productsText(boughtCount)})`;
-      state.expenses.unshift({ id: uid(), goalId: '', name, amount: Math.round(done * 100) / 100, cat: 'food', date: isoToday() });
+      state.expenses.unshift({ id: uid(), goalId: '', name, amount: toCents(done), cat: 'food', date: isoToday() });
     }
     removeBought();
     commit();
