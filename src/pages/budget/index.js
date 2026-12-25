@@ -282,10 +282,12 @@ let reportedFor = '';
 
 export function render(d, info) {
   if (info.replaced) {
-    $('income').value = amountText(state.income);
-    $('savings').value = amountText(state.savings);
-    $('payday').value = state.payday;
-    resetConversation();
+    // Pola, w którym ktoś właśnie pisze, dane z chmury nie podmieniają.
+    const fill = (id, value) => { if (!info.remote || document.activeElement !== $(id)) $(id).value = value; };
+    fill('income', amountText(state.income));
+    fill('savings', amountText(state.savings));
+    fill('payday', state.payday);
+    if (!info.remote) resetConversation();
   }
   renderSummary(d);
   renderDue();

@@ -60,7 +60,7 @@ export function renderCharts({ month, items, spent, spentByCat }) {
   });
   const max = Math.max(...perDay.map((day) => day.total));
   $('dayMax').textContent = `${zl(max)} – najwyższy dzień`;
-  const cols = perDay.map((day, i) => ({ key: i + 1, month, height: day.total / max, count: day.count, future: i + 1 > today }));
+  const cols = perDay.map((day, i) => ({ key: i + 1, month, height: day.total / max, total: day.total, count: day.count, future: i + 1 > today }));
   syncList($('dayCols'), cols, (col) => {
     const node = el('button', 'day');
     node.type = 'button';

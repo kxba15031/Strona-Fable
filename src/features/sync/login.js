@@ -19,7 +19,7 @@ const template = `
 const ERRORS = [
   [/invalid login|credentials/i, 'Zły mail albo hasło.'],
   [/rate limit|too many|seconds/i, 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.'],
-  [/fetch|network/i, 'Brak połączenia z internetem.'],
+  [/fetch|network|import/i, 'Brak połączenia z bazą. Sprawdź internet, a jeśli działa – czy projekt Supabase nie jest wstrzymany.'],
 ];
 const errorText = (error) => (ERRORS.find(([re]) => re.test(error && error.message)) || [0, 'Nie udało się. Spróbuj ponownie.'])[1];
 
@@ -37,7 +37,8 @@ export function hideLogin() {
   $('loginPassword').value = '';
 }
 
-export function initLogin(getClient) {
+/** @param connect  zwraca klienta bazy (łączy się, jeśli trzeba) */
+export function initLogin(connect) {
   $('login').innerHTML = template;
   const note = (text) => { $('loginNote').textContent = text; };
 
@@ -48,8 +49,12 @@ export function initLogin(getClient) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note('Wpisz poprawny adres e-mail.'); return; }
     if (!password) { note('Wpisz hasło.'); return; }
     note('Loguję…');
-    const client = await getClient();
-    const { error } = await client.auth.signInWithPassword({ email, password });
-    note(error ? errorText(error) : '');
+    try {
+      const client = await connect();
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      note(error ? errorText(error) : '');
+    } catch (error) {
+      note(errorText(error));
+    }
   });
 }

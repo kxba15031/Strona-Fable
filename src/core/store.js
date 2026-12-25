@@ -34,7 +34,7 @@ function sanitizeRecipes(saved) {
   r.custom = list(saved.custom).filter((c) => c && c.name && list(c.items).length).map((c) => ({
     id: id(c.id), custom: true, name: text(c.name, 60), steps: text(c.steps, 600),
     meal: ['b', 'd', 's', 'n'].includes(c.meal) ? c.meal : 'd', cuisine: '',
-    minutes: Math.round(amount(c.minutes)), portions: Math.max(1, Math.round(amount(c.portions)) || 1),
+    minutes: Math.round(amount(c.minutes)), portions: Math.min(12, Math.max(1, Math.round(amount(c.portions)))),
     kcal: Math.round(amount(c.kcal)), vegetarian: Boolean(c.vegetarian),
     items: list(c.items).filter((item) => list(item)[0]).map((item) => [text(item[0], 40), text(item[1], 30)]),
   }));
@@ -72,7 +72,7 @@ function sanitize(saved) {
   }));
   s.history = list(saved.history).filter((h) => h && isIsoMonth(h.month)).map((h) => ({
     month: h.month, income: amount(h.income), fixed: amount(h.fixed), spent: amount(h.spent),
-  }));
+  })).sort((a, b) => a.month.localeCompare(b.month));
   s.shop = list(saved.shop).filter((i) => i && i.name).map((i) => ({
     id: id(i.id), name: String(i.name).slice(0, 40), qty: Math.max(0.01, Number(i.qty) || 1),
     price: amount(i.price), est: Boolean(i.est), done: Boolean(i.done), note: text(i.note, 60),
@@ -82,32 +82,42 @@ function sanitize(saved) {
   return s;
 }
 
-/** Po zmianie miesiąca zapisuje poprzedni do historii i zeruje oznaczenia „zapłacone”. */
-function rollMonth() {
+/**
+ * Po zmianie miesiąca zapisuje poprzedni do historii i zeruje oznaczenia „zapłacone”.
+ * Działa tylko do przodu: telefon ze spóźnionym zegarem nie cofa miesiąca drugiemu.
+ */
+function rollMonth(s) {
   const current = thisMonth();
-  const prev = state.month;
-  if (prev && prev !== current) {
+  const prev = s.month;
+  if (prev >= current) return;
+  if (prev) {
     const entry = {
       month: prev,
-      income: state.income + sum(inMonth(state.extras, prev)),
-      fixed: sum(state.costs),
-      spent: sum(inMonth(state.expenses, prev)),
+      income: s.income + sum(inMonth(s.extras, prev)),
+      fixed: sum(s.costs),
+      spent: sum(inMonth(s.expenses, prev)),
     };
     if (entry.income > 0 || entry.fixed > 0 || entry.spent > 0) {
-      state.history = [...state.history.filter((h) => h.month !== prev), entry]
+      s.history = [...s.history.filter((h) => h.month !== prev), entry]
         .sort((a, b) => a.month.localeCompare(b.month))
         .slice(-12);
-      state.summaryFor = prev;
+      s.summaryFor = prev;
     }
-    state.paid = [];
+    s.paid = [];
   }
-  state.month = current;
+  s.month = current;
 }
 
-/** Podmienia cały stan (wczytanie kopii, wyczyszczenie danych). */
+/** Poprawny stan na bieżący miesiąc z dowolnych danych. */
+export function normalize(data) {
+  const s = sanitize(data);
+  rollMonth(s);
+  return s;
+}
+
+/** Podmienia cały stan (wczytanie kopii, dane z chmury, wyczyszczenie danych). */
 export function replaceState(data) {
-  Object.assign(state, sanitize(data));
-  rollMonth();
+  Object.assign(state, normalize(data));
 }
 
 export function loadState() {
@@ -121,6 +131,7 @@ export const onChange = (listener) => listeners.push(listener);
 
 /** Zapisuje stan i odświeża widoki. `info.replaced` oznacza podmianę całego stanu. */
 export function commit(info = {}) {
+  rollMonth(state); // aplikacja mogła być otwarta podczas zmiany miesiąca
   storage.set(STORAGE_KEY, JSON.stringify(state));
   listeners.forEach((listener) => listener(info));
 }

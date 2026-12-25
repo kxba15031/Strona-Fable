@@ -1,6 +1,6 @@
 /* Wszystkie obliczenia na stanie – widoki tylko je wyświetlają. */
 import { CATEGORIES } from './constants.js';
-import { daysInMonth, daysText, inMonth, plain, sum, thisMonth, zl } from './format.js';
+import { daysInMonth, daysText, inMonth, plain, sum, thisMonth, toCents, zl } from './format.js';
 import { state } from './store.js';
 
 /**
@@ -21,7 +21,7 @@ export function nextPayment({ day }) {
 export function monthSpending(month) {
   const items = inMonth(state.expenses, month);
   const spentByCat = {};
-  items.forEach((x) => { spentByCat[x.cat] = (spentByCat[x.cat] || 0) + x.amount; });
+  items.forEach((x) => { spentByCat[x.cat] = toCents((spentByCat[x.cat] || 0) + x.amount); });
   return { month, items, spent: sum(items), spentByCat };
 }
 
@@ -39,8 +39,8 @@ export function compute() {
   const costs = sum(state.costs);
   const extra = sum(inMonth(state.extras, month));
   const income = state.income + extra;
-  const budget = income - costs;
-  const left = budget - spent;
+  const budget = toCents(income - costs);
+  const left = toCents(budget - spent);
   const days = nextPayment({ day: state.payday }).inDays;
 
   const byCat = CATEGORIES
@@ -101,7 +101,7 @@ export function dueList() {
 
 /** Ile brakuje do celu i ile odkładać miesięcznie, żeby zdążyć przed terminem. */
 export function goalNeed(goal) {
-  const missing = Math.max(0, goal.target - goal.saved);
+  const missing = Math.max(0, toCents(goal.target - goal.saved));
   if (!missing || !goal.deadline) return { missing, months: 0, perMonth: 0 };
   const [year, month] = thisMonth().split('-').map(Number);
   const [endYear, endMonth] = goal.deadline.split('-').map(Number);

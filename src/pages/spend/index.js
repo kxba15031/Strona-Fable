@@ -2,7 +2,7 @@
 import { EXP_CATS, expCat } from '../../core/constants.js';
 import { knownMonths, monthSpending, quickItems } from '../../core/compute.js';
 import { $, countTo, el, fillSelect, keyOf, need, onAction, syncList } from '../../core/dom.js';
-import { amountText, daysInMonth, isIsoDate, isoToday, monthLabel, monthStart, parseAmount, shortDate, thisMonth, uid, zl, zlExact } from '../../core/format.js';
+import { amountText, daysInMonth, isIsoDate, isoToday, monthLabel, monthStart, parseAmount, shortDate, thisMonth, toCents, uid, zl, zlExact } from '../../core/format.js';
 import { commit, state } from '../../core/store.js';
 import { cancelEditButton, chip, deleteButton, editButton, linkButton, stepper, submitButton } from '../../components/buttons.js';
 import { entryForm } from '../../components/entryForm.js';
@@ -112,8 +112,11 @@ export function init() {
       const expense = state.expenses.find((x) => x.id === id);
       // Usunięcie wpłaty na cel cofa ją także w samym celu.
       const goal = expense.goalId && state.goals.find((g) => g.id === expense.goalId);
-      if (goal) goal.saved = Math.max(0, goal.saved - expense.amount);
+      if (goal) goal.saved = Math.max(0, toCents(goal.saved - expense.amount));
       state.expenses = state.expenses.filter((x) => x.id !== id);
+      // Historia trzyma sumę wydatków minionego miesiąca, więc musi się zmienić razem z nim.
+      const past = state.history.find((h) => h.month === expense.date.slice(0, 7));
+      if (past) past.spent = Math.max(0, toCents(past.spent - expense.amount));
       expForm.forget(id);
       commit();
     },
@@ -239,7 +242,11 @@ function renderLimits(d) {
   });
 }
 
-export function render(d) {
+export function render(d, info) {
+  if (info.newDay) {
+    if (info.newDay.month === viewMonth) viewMonth = thisMonth();
+    if (!expForm.editing) resetDate();
+  }
   renderMonthNav();
   const spending = monthSpending(viewMonth);
   renderSummary(d, spending);

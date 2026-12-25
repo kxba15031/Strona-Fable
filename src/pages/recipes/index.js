@@ -166,7 +166,15 @@ export function init() {
   });
 }
 
-export function render() {
+/** Po podmianie danych (chmura, kopia) dopasowuje listę, nie mieszając kolejności pokazanych przepisów. */
+function refreshOrder() {
+  const place = new Map(order.map((recipe, i) => [recipe.id, i]));
+  const position = (recipe) => place.get(recipe.id) ?? -1; // nowe przepisy na początek
+  order = selectRecipes({ meal, filter, query: searching() ? query : '' }).sort((a, b) => position(a) - position(b));
+}
+
+export function render(_, info = {}) {
+  if (info.replaced) refreshOrder();
   const start = order.length ? (page * PER_PAGE) % order.length : 0;
   const shown = [...order.slice(start), ...order.slice(0, start)].slice(0, PER_PAGE);
 
